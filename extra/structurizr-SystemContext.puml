@@ -1,0 +1,32 @@
+@startuml
+title <size:24>System Context View: Argus System</size>
+
+set separator none
+top to bottom direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+
+Person(Resident, "Resident", $descr="A user living in the smart environment.", $tags="", $link="")
+Person(Administrator, "Administrator", $descr="Technical user managing the system configuration and monitoring.", $tags="", $link="")
+System(IoTVendorCloud, "IoT Vendor Cloud", $descr="External IoT cloud provider managing device connectivity.", $tags="", $link="")
+System(IPCameras, "IP Cameras", $descr="Cameras streaming video via RTSP/WebRTC.", $tags="", $link="")
+System(ArgusSystem, "Argus System", $descr="Context-aware solution for Smart Environments.", $tags="", $link="")
+
+Rel(Resident, ArgusSystem, "Controls home and accepts recommendations", $techn="", $tags="", $link="")
+Rel(ArgusSystem, Resident, "Sends alerts, notifications, and recommendations", $techn="", $tags="", $link="")
+Rel(Administrator, ArgusSystem, "Administers via", $techn="", $tags="", $link="")
+Rel(IoTVendorCloud, ArgusSystem, "Forwards device events to", $techn="HTTPS/MQTT", $tags="", $link="")
+Rel(ArgusSystem, IoTVendorCloud, "Sends control commands to", $techn="HTTPS", $tags="", $link="")
+Rel(IPCameras, ArgusSystem, "Streams video (RTSP/WebRTC) directly to", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

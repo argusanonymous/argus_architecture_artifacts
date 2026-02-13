@@ -1,0 +1,86 @@
+@startuml
+title <size:24>Container View: Argus System</size>
+
+set separator none
+top to bottom direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Container>
+
+Person(Resident, "Resident", $descr="A user living in the smart environment.", $tags="", $link="")
+Person(Administrator, "Administrator", $descr="Technical user managing the system configuration and monitoring.", $tags="", $link="")
+System(IoTVendorCloud, "IoT Vendor Cloud", $descr="External IoT cloud provider managing device connectivity.", $tags="", $link="")
+System(IPCameras, "IP Cameras", $descr="Cameras streaming video via RTSP/WebRTC.", $tags="", $link="")
+
+System_Boundary("ArgusSystem_boundary", "Argus System", $tags="") {
+  AddBoundaryTag("Core Services", $borderColor="#cccccc", $fontColor="#cccccc", $borderStyle="dashed")
+  Boundary(group_1, "Core Services", $tags="Core Services") {
+    Container(ArgusSystem.OrchestratorMonitoring, "Orchestrator & Monitoring", $techn="Python, FastAPI", $descr="Acts as the Load Balancer for Vision and RecSys.", $tags="", $link="")
+    Container(ArgusSystem.IoTAdapter, "IoT Adapter", $techn="Python", $descr="Normalizes data formats between Tuya and internal JSON schema.", $tags="", $link="")
+    Container(ArgusSystem.ChatbotBackend, "Chatbot Backend", $techn="Python, Flask", $descr="Handles auth, NLU, and dialog processing.", $tags="", $link="")
+    Container(ArgusSystem.StorageServiceAPI, "Storage Service API", $techn="Python, FastAPI", $descr="Backend for management operations.", $tags="", $link="")
+  }
+
+  AddBoundaryTag("Data & Infrastructure", $borderColor="#cccccc", $fontColor="#cccccc", $borderStyle="dashed")
+  Boundary(group_2, "Data & Infrastructure", $tags="Data & Infrastructure") {
+    ContainerDb(ArgusSystem.MinIO, "MinIO", $techn="S3 Compatible", $descr="Stores ML models, images, and binary artifacts.", $tags="", $link="")
+    ContainerDb(ArgusSystem.MariaDB, "MariaDB", $techn="SQL", $descr="Stores orchestration metadata and relational data.", $tags="", $link="")
+    ContainerQueue(ArgusSystem.MQTTBroker, "MQTT Broker", $techn="MQTT", $descr="Eclipse Mosquitto. Central event bus.", $tags="", $link="")
+    ContainerDb(ArgusSystem.MongoDB, "MongoDB", $techn="NoSQL", $descr="Stores logs, user profiles, and event history.", $tags="", $link="")
+    ContainerDb(ArgusSystem.Redis, "Redis", $techn="In-Memory", $descr="Session management and real-time sync.", $tags="", $link="")
+  }
+
+  AddBoundaryTag("Intelligence Layer", $borderColor="#cccccc", $fontColor="#cccccc", $borderStyle="dashed")
+  Boundary(group_3, "Intelligence Layer", $tags="Intelligence Layer") {
+    Container(ArgusSystem.RecommendationSystem, "Recommendation System", $techn="Python, PyTorch", $descr="Multiple instances available for load balancing.", $tags="", $link="")
+    Container(ArgusSystem.ComputerVision, "Computer Vision", $techn="Python, YOLO, VGGFace", $descr="Multiple instances available for load balancing.", $tags="", $link="")
+    Container(ArgusSystem.AIAgents, "AI Agents", $techn="n8n Workflows, LLMs", $descr="Executes complex reasoning, RAG, and tool usage.", $tags="", $link="")
+  }
+
+  AddBoundaryTag("Presentation Layer", $borderColor="#cccccc", $fontColor="#cccccc", $borderStyle="dashed")
+  Boundary(group_4, "Presentation Layer", $tags="Presentation Layer") {
+    Container(ArgusSystem.ChatbotApp, "Chatbot App", $techn="Flutter, Dart", $descr="Mobile/Web interface for users.", $tags="", $link="")
+    Container(ArgusSystem.ManagementInterfaceUI, "Management Interface UI", $techn="Python, Flask", $descr="Dashboards for telemetry and CRUD operations.", $tags="", $link="")
+  }
+
+}
+
+Rel(Resident, ArgusSystem.ChatbotApp, "Controls home and accepts recommendations", $techn="", $tags="", $link="")
+Rel(ArgusSystem.ChatbotApp, Resident, "Sends alerts, notifications, and recommendations", $techn="", $tags="", $link="")
+Rel(Administrator, ArgusSystem.ManagementInterfaceUI, "Administers via", $techn="", $tags="", $link="")
+Rel(IoTVendorCloud, ArgusSystem.IoTAdapter, "Forwards device events to", $techn="HTTPS/MQTT", $tags="", $link="")
+Rel(ArgusSystem.IoTAdapter, IoTVendorCloud, "Sends control commands to", $techn="HTTPS", $tags="", $link="")
+Rel(IPCameras, ArgusSystem.ComputerVision, "Streams video (RTSP/WebRTC) directly to", $techn="", $tags="", $link="")
+Rel(ArgusSystem.IoTAdapter, ArgusSystem.MQTTBroker, "Publishes normalized events", $techn="", $tags="", $link="")
+Rel(ArgusSystem.MQTTBroker, ArgusSystem.IoTAdapter, "Subscribes to commands", $techn="", $tags="", $link="")
+Rel(ArgusSystem.OrchestratorMonitoring, ArgusSystem.MQTTBroker, "Subscribes to metrics/events", $techn="", $tags="", $link="")
+Rel(ArgusSystem.OrchestratorMonitoring, ArgusSystem.MariaDB, "Stores node/task state", $techn="", $tags="", $link="")
+Rel(ArgusSystem.ChatbotBackend, ArgusSystem.MQTTBroker, "Publishes user commands", $techn="", $tags="", $link="")
+Rel(ArgusSystem.ChatbotBackend, ArgusSystem.Redis, "Syncs state", $techn="", $tags="", $link="")
+Rel(ArgusSystem.ChatbotBackend, ArgusSystem.MongoDB, "Stores history", $techn="", $tags="", $link="")
+Rel(ArgusSystem.StorageServiceAPI, ArgusSystem.MongoDB, "CRUD Users/Metrics", $techn="", $tags="", $link="")
+Rel(ArgusSystem.StorageServiceAPI, ArgusSystem.MinIO, "Uploads Models", $techn="", $tags="", $link="")
+Rel(ArgusSystem.OrchestratorMonitoring, ArgusSystem.RecommendationSystem, "Routes inference tasks & balances load", $techn="Internal API/RPC", $tags="", $link="")
+Rel(ArgusSystem.OrchestratorMonitoring, ArgusSystem.ComputerVision, "Routes requests & manages lifecycle", $techn="Internal API/RPC", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem, ArgusSystem.MQTTBroker, "Publishes recommendations", $techn="", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem, ArgusSystem.MinIO, "Fetches trained models", $techn="", $tags="", $link="")
+Rel(ArgusSystem.ComputerVision, ArgusSystem.MQTTBroker, "Publishes detection events", $techn="", $tags="", $link="")
+Rel(ArgusSystem.ComputerVision, ArgusSystem.MinIO, "Fetches model weights", $techn="", $tags="", $link="")
+Rel(ArgusSystem.AIAgents, ArgusSystem.MQTTBroker, "Subscribes to events/Prompts", $techn="", $tags="", $link="")
+Rel(ArgusSystem.AIAgents, ArgusSystem.OrchestratorMonitoring, "Requests specific tool executions", $techn="", $tags="", $link="")
+Rel(ArgusSystem.AIAgents, ArgusSystem.MongoDB, "Reads RAG context/logs", $techn="", $tags="", $link="")
+Rel(ArgusSystem.ChatbotApp, ArgusSystem.ChatbotBackend, "API calls", $techn="HTTPS/WebSocket", $tags="", $link="")
+Rel(ArgusSystem.ManagementInterfaceUI, ArgusSystem.StorageServiceAPI, "API calls", $techn="", $tags="", $link="")
+Rel(ArgusSystem.ManagementInterfaceUI, ArgusSystem.OrchestratorMonitoring, "Fetches telemetry", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml

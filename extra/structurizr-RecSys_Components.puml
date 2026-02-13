@@ -1,0 +1,57 @@
+@startuml
+title <size:24>Component View: Argus System - Recommendation System</size>\n<size:24>Component diagram for the Recommendation System</size>
+
+set separator none
+left to right direction
+
+<style>
+  root {
+    BackgroundColor: #ffffff
+    FontColor: #444444
+  }
+</style>
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+System(MessageBroker, "Message Broker", $descr="MQTT Broker handling event streams.", $tags="", $link="")
+
+System_Boundary("ArgusSystem_boundary", "Argus System", $tags="") {
+  Container_Boundary("ArgusSystem.RecommendationSystem_boundary", "Recommendation System", $tags="") {
+    AddBoundaryTag("Phase 1: Data Transformation & Featurization", $borderColor="#cccccc", $fontColor="#cccccc", $borderStyle="dashed")
+    Boundary(group_1, "Phase 1: Data Transformation & Featurization", $tags="Phase 1: Data Transformation & Featurization") {
+      Component(ArgusSystem.RecommendationSystem.TabularModeler, "Tabular Modeler", $techn="Pandas/Python", $descr="Converts raw JSON events into structured tabular rows.", $tags="", $link="")
+      Component(ArgusSystem.RecommendationSystem.DeviceClassifier, "Device Classifier", $techn="Python", $descr="Tags devices as 'Sensor' (input) or 'Actuator' (target).", $tags="", $link="")
+      Component(ArgusSystem.RecommendationSystem.TemporalTransformer, "Temporal Transformer", $techn="Python", $descr="Enriches data with time-steps, lags, and time-of-day features.", $tags="", $link="")
+    }
+
+    AddBoundaryTag("Phase 2: Windowing & Training", $borderColor="#cccccc", $fontColor="#cccccc", $borderStyle="dashed")
+    Boundary(group_2, "Phase 2: Windowing & Training", $tags="Phase 2: Windowing & Training") {
+      Component(ArgusSystem.RecommendationSystem.DynamicWindowBuilder, "Dynamic Window Builder", $techn="Python", $descr="Builds data windows (Xt) based on event density or time boundaries.", $tags="", $link="")
+      Component(ArgusSystem.RecommendationSystem.IncrementalTrainer, "Incremental Trainer", $techn="PyTorch/Scikit-learn", $descr="Updates the model with the latest window without retraining from scratch.", $tags="", $link="")
+    }
+
+    AddBoundaryTag("Phase 3: Inference", $borderColor="#cccccc", $fontColor="#cccccc", $borderStyle="dashed")
+    Boundary(group_3, "Phase 3: Inference", $tags="Phase 3: Inference") {
+      Component(ArgusSystem.RecommendationSystem.PredictionEngine, "Prediction Engine", $techn="Python", $descr="Uses the latest model state to infer next actuator actions (Yt).", $tags="", $link="")
+    }
+
+    ComponentDb(ArgusSystem.RecommendationSystem.ModelRepository, "Model Repository", $techn="File System / MinIO", $descr="Stores the state of trained incremental models.", $tags="", $link="")
+  }
+
+}
+
+Rel(MessageBroker, ArgusSystem.RecommendationSystem.TabularModeler, "Sends raw sensor/actuator events", $techn="MQTT Subscribe", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem.TabularModeler, ArgusSystem.RecommendationSystem.DeviceClassifier, "Passes structured records", $techn="", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem.DeviceClassifier, ArgusSystem.RecommendationSystem.TemporalTransformer, "Passes classified records", $techn="", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem.TemporalTransformer, ArgusSystem.RecommendationSystem.DynamicWindowBuilder, "Sends enriched time-series data", $techn="", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem.DynamicWindowBuilder, ArgusSystem.RecommendationSystem.IncrementalTrainer, "Provides training window (Xt)", $techn="", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem.IncrementalTrainer, ArgusSystem.RecommendationSystem.ModelRepository, "Persists updated model weights", $techn="", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem.DynamicWindowBuilder, ArgusSystem.RecommendationSystem.PredictionEngine, "Provides recent context for inference", $techn="", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem.ModelRepository, ArgusSystem.RecommendationSystem.PredictionEngine, "Loads latest model state", $techn="", $tags="", $link="")
+Rel(ArgusSystem.RecommendationSystem.PredictionEngine, MessageBroker, "Publishes recommended actions (Yt)", $techn="MQTT Publish", $tags="", $link="")
+
+SHOW_LEGEND(true)
+hide stereotypes
+@enduml
